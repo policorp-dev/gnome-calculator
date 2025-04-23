@@ -1,3 +1,9 @@
+gnome-calculator (1:43.0.Policorp-3) unstable; urgency=medium
+
+  * Disabled refresh-interval
+
+ -- Edson Juliano Drosdeck <edson@policorp.com.br>  Wed, 23 Apr 2025 12:18:12 +0000
+
 gnome-calculator (1:43.0.1-2) unstable; urgency=medium
 
   * Team upload
