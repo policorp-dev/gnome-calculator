@@ -1,5 +1,5 @@
 project('gnome-calculator', ['c', 'vala'],
-  version: '43.0.1',
+  version: '48.1',
   meson_version: '>= 0.57.0',
   license: 'GPLv3+',
 )
@@ -29,13 +29,14 @@ gcalc_vapi_dir = join_paths(meson.current_source_dir(), 'vapi')
 
 # Dependencies
 glib_min_version = '2.40.0'
+libsoup_min_version = '3.4.0'
 
 gio = dependency('gio-2.0', version: '>= ' + glib_min_version)
 glib = dependency('glib-2.0', version: '>= ' + glib_min_version)
 gmodule_export = dependency('gmodule-export-2.0')
 gobject = dependency('gobject-2.0', version: '>= ' + glib_min_version)
 libxml = dependency('libxml-2.0')
-libsoup = dependency('libsoup-3.0')
+libsoup = dependency('libsoup-3.0', version: '>= ' + libsoup_min_version)
 gee = dependency('gee-0.8', version: '>= 0.20.0')
 gobject_introspection = dependency('gobject-introspection-1.0', required: false)
 
@@ -89,7 +90,7 @@ if get_option ('gcalc')
 subdir('gcalc')
 endif
 if not get_option ('disable-ui')
-gtk = dependency('gtk4', version: '>= 4.4.1')
+gtk = dependency('gtk4', version: '>= 4.17.0')
 
 if get_option('gci') and get_option('gcalc')
 subdir('gci')
@@ -102,7 +103,7 @@ gnome.post_install(
   gtk_update_icon_cache: true,
 )
 
-libadwaita = dependency('libadwaita-1', version: '>= 1.2.alpha')
+libadwaita = dependency('libadwaita-1', version: '>= 1.6.beta')
 gtksourceview = dependency('gtksourceview-5', version: '>= 5.3.0')
 subdir('data')
 subdir('lib')

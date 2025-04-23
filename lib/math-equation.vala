@@ -45,6 +45,7 @@ private class SolveData : Object
 public class MathEquation : GtkSource.Buffer
 {
     private Gtk.TextTag ans_tag;
+    private const string ANS_STRING = "_ ";
 
     /* Word size in bits */
     private int _word_size;
@@ -56,7 +57,42 @@ public class MathEquation : GtkSource.Buffer
             if (_word_size == value)
                 return;
             _word_size = value;
+            if (status != "")
+                apply_word_size(_word_size);
         }
+    }
+
+    private void apply_word_size(uint size)
+    {
+      var x = number;
+      uint64 bits = 0;
+      var min = new Number.integer (int64.MIN);
+      var max = new Number.unsigned_integer (uint64.MAX);
+      if (x == null || x.compare (max) > 0 || x.compare (min) < 0)
+      {
+          /* Message displayed when cannot toggle bit in display */
+          status = _("Displayed value not an integer");
+          return;
+      }
+      else if (x.is_negative ())
+          bits = x.to_integer ();
+      else
+          bits = x.to_unsigned_integer ();
+
+      var signed_bit = (bits >> (word_size - 1)) & 0x1;
+      if (x.is_negative () && signed_bit == 0x1) {
+          /* When the current number is negative and the signed bit is set according to two's complement
+             representation the resulting integer shall keep the sign. */
+          bits &= uint64.MAX >> (64 - size);
+          bits |= uint64.MAX << (size);
+          x = new Number.integer ((int64)bits);
+      } else {
+          bits &= uint64.MAX >> (64 - size);
+          x = new Number.unsigned_integer (bits);
+      }
+
+      // FIXME: Only do this if in ans format, otherwise set text in same format as previous number
+      set_number (x);
     }
 
     private string _source_currency;
@@ -147,6 +183,11 @@ public class MathEquation : GtkSource.Buffer
     {
         get { return _in_solve; }
     }
+    
+    public bool has_undo_action
+    {
+       get { return undo_stack != null && !undo_stack.is_empty (); }
+    }
 
     private MathVariables _variables;
     public MathVariables variables
@@ -189,7 +230,6 @@ public class MathEquation : GtkSource.Buffer
 
         state = new MathEquationState ();
         state.status = "";
-        word_size = 32;
         _angle_units = AngleUnit.DEGREES;
         // FIXME: Pick based on locale
         source_currency = "";
@@ -203,6 +243,8 @@ public class MathEquation : GtkSource.Buffer
         state.ans_base = 10;
 
         ans_tag = create_tag (null, "weight", Pango.Weight.BOLD, null);
+
+        word_size = 32;
 
         var style_manager = Adw.StyleManager.get_default ();
         var style_scheme_manager = GtkSource.StyleSchemeManager.get_default ();
@@ -681,11 +723,11 @@ public class MathEquation : GtkSource.Buffer
         get
         {
             /* Check if the previous answer is before start of error token.
-             * If so, subtract 1 (the length of string "_") and add actual answer length (ans_end - ans_start) into it. */
+             * If so, subtract 2 (the length of string "_ ") and add actual answer length (ans_end - ans_start) into it. */
             int ans_start, ans_end;
             get_ans_offsets (out ans_start, out ans_end);
             if (ans_start != -1 && ans_start < state.error_token_start)
-                return state.error_token_start + ans_end - ans_start - 1;
+                return state.error_token_start + ans_end - ans_start - ANS_STRING.length;
 
             return state.error_token_start;
         }
@@ -696,11 +738,11 @@ public class MathEquation : GtkSource.Buffer
         get
         {
             /* Check if the previous answer is before end of error token.
-             * If so, subtract 1 (the length of string "_") and add actual answer length (ans_end - ans_start) into it. */
+             * If so, subtract 2 (the length of string "_ ") and add actual answer length (ans_end - ans_start) into it. */
             int ans_start, ans_end;
             get_ans_offsets (out ans_start, out ans_end);
             if (ans_start != -1 && ans_start < state.error_token_end)
-                return state.error_token_end + ans_end - ans_start - 1;
+                return state.error_token_end + ans_end - ans_start - ANS_STRING.length;
 
             return state.error_token_end;
         }
@@ -713,7 +755,7 @@ public class MathEquation : GtkSource.Buffer
 
     public bool is_result
     {
-        get { return equation == "_"; }
+        get { return equation == ANS_STRING; }
     }
 
     public string equation
@@ -727,7 +769,7 @@ public class MathEquation : GtkSource.Buffer
             if (ans_start_mark != null)
                 get_ans_offsets (out ans_start, out ans_end);
             if (ans_start >= 0)
-                text = text.splice (text.index_of_nth_char (ans_start), text.index_of_nth_char (ans_end), "_");
+                text = text.splice (text.index_of_nth_char (ans_start), text.index_of_nth_char (ans_end), ANS_STRING);
 
             var last_is_digit = false;
             var index = 0;
@@ -904,6 +946,78 @@ public class MathEquation : GtkSource.Buffer
 
         delete_selection (false, false);
         insert_at_cursor (text, -1);
+    }
+
+    public void insert_between (string start, string end)
+    {
+        Gtk.TextIter start_iter, middle_iter, end_iter;
+
+        push_undo_stack ();
+
+        in_undo_operation = true;
+        in_reformat = true;
+
+        get_selection_bounds (out start_iter, out end_iter);
+        base.insert (ref start_iter, start, -1);
+
+        get_selection_bounds (out start_iter, out end_iter);
+        var middle_mark = create_mark (null, end_iter, true);
+        base.insert (ref end_iter, end, -1);
+
+        get_iter_at_mark (out middle_iter, middle_mark);
+        place_cursor (middle_iter);
+        delete_mark (middle_mark);
+
+        in_reformat = false;
+        in_undo_operation = false;
+    }
+
+    public void insert_brackets (unichar opening, unichar closing)
+    {
+        if (has_selection)
+        {
+            insert_between (opening.to_string (), closing.to_string ());
+        }
+        else
+        {
+            bool is_closing = false;
+            Gtk.TextIter iter;
+
+            get_iter_at_mark (out iter, get_insert ());
+
+            /* The cursor isn't at the start of the buffer */
+            if (iter.backward_char ())
+            {
+                /* The cursor isn't after the opening bracket */
+                if (iter.get_char () != opening)
+                {
+                    size_t opening_count = 0;
+                    size_t closing_count = 0;
+
+                    do {
+                        unichar character = iter.get_char ();
+                        opening_count += (size_t) (character == opening);
+                        closing_count += (size_t) (character == closing);
+                    } while (iter.backward_char ());
+
+                    is_closing = opening_count > closing_count;
+                }
+            }
+
+            insert (is_closing ? closing.to_string () : opening.to_string ());
+        }
+    }
+
+    public void insert_function (string name)
+    {
+        if (has_selection)
+        {
+            insert_between (name + "(", ")");
+        }
+        else
+        {
+            insert (name + " ");
+        }
     }
 
     public void insert_selected (string answer)
@@ -1342,41 +1456,28 @@ public class MathEquation : GtkSource.Buffer
         }
     }
 
-    public void insert_shift (int count)
-    {
-        var z = number;
-        if (z == null)
-        {
-            /* This message is displayed in the status bar when a bit shift operation is performed and the display does not contain a number */
-            status = _("No sane value to bitwise shift");
-            return;
-        }
-
-        if (count > 0)
-            insert ("«");
-        else {
-            insert ("»");
-            count *= -1;
-        }
-
-        insert_number (new Number.integer(count));
-        // set_number (z.shift (count));
-    }
-
     public void toggle_bit (uint bit)
     {
         var x = number;
+        var min = new Number.integer (int64.MIN);
         var max = new Number.unsigned_integer (uint64.MAX);
-        if (x == null || x.is_negative () || x.compare (max) > 0)
+        uint64 bits = 0;
+        if (x == null || x.compare (max) > 0 || x.compare (min) < 0)
         {
             /* Message displayed when cannot toggle bit in display */
             status = _("Displayed value not an integer");
             return;
         }
+        else if (x.is_negative ())
+            bits = x.to_integer ();
+        else
+            bits = x.to_unsigned_integer ();
 
-        var bits = x.to_unsigned_integer ();
         bits ^= (1LL << (63 - bit));
-        x = new Number.unsigned_integer (bits);
+        if (x.is_negative ())
+            x = new Number.integer ((int64)bits);
+        else
+            x = new Number.unsigned_integer (bits);
 
         // FIXME: Only do this if in ans format, otherwise set text in same format as previous number
         set_number (x, false);
@@ -1389,8 +1490,6 @@ public class MathEquation : GtkSource.Buffer
             base.insert_text (ref location, text, len);
             return;
         }
-
-        var mark = create_mark (null, location, false);
 
         /* If following a delete then have already pushed undo stack (Gtk.TextBuffer doesn't indicate replace operations so we have to infer them) */
         if (!in_delete)
@@ -1425,9 +1524,6 @@ public class MathEquation : GtkSource.Buffer
 
         /* Update thousands separators, then revalidate iterator */
         reformat_separators ();
-        get_iter_at_mark (out location, mark);
-
-        delete_mark (mark);
 
         notify_property ("display");
     }

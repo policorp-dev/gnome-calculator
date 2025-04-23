@@ -1,10 +1,13 @@
-@define-color accent_color @orange_5;
-@define-color accent_bg_color @orange_3;
+.display-scrolled > scrollbar {
+  transition: margin-bottom 200ms linear;
+}
+
+.display-scrolled > scrollbar.hovering {
+  margin-bottom: -8px;
+}
 
 .sourceview {
-  padding: 0px 12px;
   padding-bottom: 8px;
-  padding-left: 0px;
   font-size: 1.4em;
   border-top: 1px solid @card_shade_color;
 }
@@ -12,6 +15,7 @@
 .info-view {
   padding: 0px;
   padding-bottom: 4px;
+  min-height: 18px;
 }
 
 .equation-symbol {
@@ -19,66 +23,110 @@
 }
 
 .display-container {
-  margin: 6px 12px 0 12px;
+  margin: 12px 12px 0 12px;
   transition: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-}
-
-clamp > grid.small .display-container {
-  margin-left: 0;
-  margin-right: 0;
-  border-radius: 0;
 }
 
 .display-container:last-child {
   margin-bottom: 12px;
 }
 
-clamp > grid > :first-child {
-  transition: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  margin-top: 12px;
-}
-
-clamp > grid.small > :first-child {
+clamp > .small .display-container {
   margin-top: 0;
+  margin-left: 0;
+  margin-right: 0;
+  border-radius: 0;
 }
 
-clamp > grid.small > .display-container:last-child {
+clamp > .small .display-container:last-child {
   margin-bottom: 0;
 }
 
-.math-buttons > grid {
+.math-buttons grid.buttons {
   /* 5 44px high buttons and 4px spacing. */
   min-height: calc(44px * 5 + 4px * 4);
-  /* 5 60px wide buttons and 4px spacing. */
+  /* 5 64px wide buttons and 4px spacing. */
   /* Update the clamp size in templates accordingly. */
-  min-width: calc(60px * 5 + 4px * 4 - 6px);
-  margin-left: 12px;
-  margin-right: 12px;
-  margin-top: 12px;
-  margin-bottom: 12px;
+  min-width: calc(64px * 5 + 4px * 4);
   transition: 200ms cubic-bezier(0.25, 0.46, 0.45, 0.94);
 }
 
-.math-buttons.unfolded:not(.basic-buttons) > grid:first-child {
-  margin-right: 6px;
+box.math-buttons,
+.math-buttons grid {
+  border-spacing: 4px;
 }
 
-.math-buttons.unfolded:not(.basic-buttons) > grid:last-child {
-  margin-left: 6px;
+/* Single grid modes */
+widget.math-buttons,
+/* Expanded multi grid modes */
+box.math-buttons {
+  margin: 12px;
 }
 
-.converter,
-mathconverter {
-  /* Prevents the squeezer transition from being cut 12px away from the border */
+/* Collapsed multi grid modes */
+carousel.math-buttons > widget > grid {
+  margin: 12px 12px 0 12px;
+}
+
+button.action-button {
+  min-height: 24px;
+  padding: 10px 20px;
+  border-radius: 12px;
+}
+
+.action-dialog floating-sheet sheet {
+    border-radius: 18px;
+}
+
+.converter {
   padding: 6px 12px 0 12px;
 }
 
-.converter > :not(squeezer):not(:first-child),
-mathconverter > :not(squeezer):not(:first-child),
-.converter > squeezer:not(:first-child) > :first-child,
-mathconverter > squeezer:not(:first-child) > :first-child {
-  /* Prevents the squeezer transition from being cut 12px away from the border */
-  margin-left: 6px;
+.converter,
+.conversion-buttons {
+  border-spacing: 6px;
+}
+
+.converter scrolledwindow > undershoot.left {
+  background: linear-gradient(to right, var(--headerbar-shade-color) 6px, transparent 24px);
+  border-left: solid 1px var(--border-color);
+  border-radius: 9px 0px 0px 9px;
+}
+
+.converter scrolledwindow > undershoot.right {
+  background: linear-gradient(to left, var(--headerbar-shade-color) 6px, transparent 24px);
+  border-right: solid 1px var(--border-color);
+  border-radius: 0px 9px 9px 0px;
+}
+
+.converter scrolledwindow > viewport {
+  border-radius: 9px;
+}
+
+mathconverter {
+  padding: 12px 12px 0 12px;
+  background-color: shade(@card_bg_color, .95);
+}
+
+mathconverter dropdown > button:not(:hover):not(:active):not(:checked) {
+  background: transparent;
+}
+
+mathconverter textview {
+  min-height: 1.25em;
+  margin-bottom: 4px;
+  padding: 2px 10px 0 10px;
+  font-weight: 800;
+  font-size: 181%;
+  background: transparent;
+}
+
+mathconverter textview:not(:first-child) {
+  margin-top: 36px;
+}
+
+mathconverter statuspage > scrolledwindow > viewport > box {
+  margin: 0 12px;
 }
 
 .bit-panel {
@@ -92,14 +140,7 @@ clamp > :not(.small) .bit-panel {
 }
 
 clamp  > .small .bit-panel {
-  padding-top:4px;
-  padding-bottom: 4px;
-  font-size: 0.9em;
   border-radius: 0;
-}
-
-clamp > .small .bit-panel button {
-  min-height: 20px;
 }
 
 .math-buttons button {
@@ -119,6 +160,11 @@ clamp > .small .bit-panel button {
   background-color: alpha(currentColor, .2);
 }
 
+.math-buttons .clear-button {
+  font-size: 1.2em;
+  font-weight: bolder;
+}
+
 .math-buttons .number-button:hover {
   background-color: alpha(currentColor, .25);
 }
@@ -129,17 +175,18 @@ clamp > .small .bit-panel button {
 }
 
 .bit-toggle-button {
+  font-feature-settings: "tnum";
   padding: 1px;
   min-width: 9px;
 }
 
-.bit-marker-label {
-  margin: 0 12px;
+.bit-toggle-separator {
+  margin-right: 10px;
 }
 
-clamp > grid.small > widget > .history-view {
-  border-width: 0px 0px;
-  margin: 0px 0 0 0;
+.bit-marker-label {
+  font-feature-settings: "tnum";
+  margin: 0 12px;
 }
 
 .history-view {
@@ -166,18 +213,23 @@ clamp > grid.small > widget > .history-view {
   /* word-spacing: 2px; Doesn't work (yet) in GTK */
 }
 
-.history-entry .equation-symbol {
-  font-weight: lighter;
+/* Used for MathPopover */
+.math-popover > contents {
+  padding: 0;
 }
 
-/* Used for MathVariablePopover */
-row.popover-row {
-  border-bottom: 1px solid @borders;
-  min-height: 35px;
+.math-popover scrollbar slider {
+  min-height: 26px;
 }
 
-window > leaflet > * {
-  min-width: 360px;
+.math-popover list {
+  padding: 6px;
+  background: @popover_bg_color;
+}
+
+.math-popover list > row {
+  border-radius: 9px;
+  min-height: 28px;
 }
 
 .italic {
@@ -188,4 +240,16 @@ mathdisplay textview,
 mathdisplay textview text {
   background: none;
   color: inherit;
+}
+
+mathdisplay {
+  min-height: 52px;
+}
+
+.history-entry {
+  font-feature-settings: "tnum";
+}
+
+mathdisplay textview:not(:last-child) {
+  font-feature-settings: "tnum";
 }

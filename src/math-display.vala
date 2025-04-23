@@ -8,24 +8,32 @@
  * license.
  */
 
+[GtkTemplate (ui = "/org/gnome/calculator/math-display.ui")]
 public class MathDisplay : Gtk.Box
 {
     /* Equation being displayed */
-    private MathEquation _equation;
-    public MathEquation equation { get { return _equation; } }
+    public MathEquation equation { get; construct set; }
 
     /* Display widget */
+    [GtkChild]
+    Gtk.ScrolledWindow display_scrolled;
+    [GtkChild]
     GtkSource.View source_view;
 
     /* Buffer that shows errors etc */
-    Gtk.TextBuffer info_buffer;
+    [GtkChild]
+    Gtk.TextView info_view;
 
+    [GtkChild]
     Gtk.EventControllerKey event_controller;
 
     /* Spinner widget that shows if we're calculating a response */
-    Gtk.Spinner spinner;
+    [GtkChild]
+    Adw.Spinner spinner;
     public bool completion_visible { get; set;}
     public bool completion_selected { get; set;}
+
+    public signal void arr_key_pressed (uint keyval);
 
     Regex only_variable_name = /^_*\p{L}+(_|\p{L})*$/;
     Regex only_function_definition = /^[a-zA-Z0-9 ]*\(([a-zA-z0-9;]*)?\)[ ]*$/;
@@ -36,61 +44,54 @@ public class MathDisplay : Gtk.Box
 
     public MathDisplay (MathEquation equation)
     {
-        _equation = equation;
-        orientation = Gtk.Orientation.VERTICAL;
+        Object (equation: equation);
+    }
 
-        var scrolled_window = new Gtk.ScrolledWindow ();
-        scrolled_window.add_css_class ("display-scrolled");
+    construct
+    {
+        notify["equation"].connect (construct_finish);
+    }
 
-        scrolled_window.set_policy (Gtk.PolicyType.AUTOMATIC, Gtk.PolicyType.NEVER);
-        source_view = new GtkSource.View.with_buffer (equation);
-        source_view.set_accepts_tab (false);
-        source_view.set_left_margin (14);
-        source_view.set_pixels_above_lines (8);
-        source_view.set_pixels_below_lines (2);
-        source_view.set_justification (Gtk.Justification.LEFT);
+    private void construct_finish ()
+    {
+        if (equation == null)
+            return;
 
-        set_enable_osk (false);
-
-        source_view.set_name ("displayitem");
-        source_view.set_size_request (20, 20);
-        event_controller = new Gtk.EventControllerKey ();
-        event_controller.key_pressed.connect (key_press_cb);
-        source_view.add_controller (event_controller);
         create_autocompletion ();
-        completion_visible = false;
-        completion_selected = false;
-
-        append (scrolled_window);
-        scrolled_window.set_child (source_view); /* Adds ScrolledWindow to source_view for displaying long equations */
-
-        var info_box = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
-        append (info_box);
-
-        var info_view = new Gtk.TextView ();
-        info_view.set_wrap_mode (Gtk.WrapMode.WORD);
-        info_view.set_can_focus (false);
-        info_view.set_editable (false);
-        info_view.set_left_margin (12);
-        info_view.set_right_margin (12);
-        info_view.set_hexpand (true);
-        info_view.add_css_class ("info-view");
-        info_box.append (info_view);
-        info_buffer = info_view.get_buffer ();
-
-        spinner = new Gtk.Spinner ();
-        info_box.append (spinner);
 
         equation.notify["status"].connect ((pspec) => { status_changed_cb (); });
         status_changed_cb ();
 
         equation.notify["error-token-end"].connect ((pspec) => { error_status_changed_cb (); });
+
+        /* This scrolls to the cursor's new position including the source view's
+         * margins when the cursor moves, preventing the cursor from being on an
+         * end, and ensuring the margins are visible without manually scrolling. */
+        source_view.move_cursor.connect_after ((step, count, extend_selection) => {
+            Gtk.TextIter cursor_iter;
+            equation.get_iter_at_offset (out cursor_iter, equation.cursor_position);
+            double width = source_view.hadjustment.page_size;
+            /* Ensure we can use the width as a divisor */
+            assert (width > 0);
+            double margin = count > 0 ? source_view.right_margin : source_view.left_margin;
+            double within_margin = (margin / width).clamp (0.0,  0.5 - double.EPSILON);
+            source_view.scroll_to_iter (cursor_iter, within_margin, false, 0, 0);
+        });
+
+        /* Use equation.paste () instead of the default handler, to replace '\n'
+         * characters by ' ' in text before pasting it. */
+        source_view.paste_clipboard.connect (() => {
+            equation.paste ();
+            Signal.stop_emission_by_name (source_view, "paste-clipboard");
+        });
     }
 
     public void set_enable_osk (bool enable_osk)
     {
-        const Gtk.InputHints hints = Gtk.InputHints.NO_EMOJI | Gtk.InputHints.NO_SPELLCHECK;
-        source_view.set_input_hints (enable_osk ? hints : hints | Gtk.InputHints.INHIBIT_OSK);
+        if (enable_osk)
+            source_view.input_hints &= ~Gtk.InputHints.INHIBIT_OSK;
+        else
+            source_view.input_hints |= Gtk.InputHints.INHIBIT_OSK;
     }
 
     public void grabfocus () /* Editbar grabs focus when an instance of gnome-calculator is created */
@@ -100,12 +101,20 @@ public class MathDisplay : Gtk.Box
 
     public void display_text (string prev_eq)
     {
-        _equation.display_selected (prev_eq);
+        equation.display_selected (prev_eq);
     }
 
     public void insert_text (string answer)
     {
-        _equation.insert_selected (answer);
+        equation.insert_selected (answer);
+    }
+
+    public void set_enable_autocompletion (bool enable_autocompletion)
+    {
+        if (enable_autocompletion)
+            source_view.get_completion ().unblock_interactive ();
+        else
+            source_view.get_completion ().block_interactive ();
     }
 
     private void create_autocompletion ()
@@ -121,9 +130,11 @@ public class MathDisplay : Gtk.Box
         completion.add_provider (new VariableCompletionProvider (equation));
     }
 
+    [GtkCallback]
     private bool key_press_cb (Gtk.EventControllerKey controller, uint keyval, uint keycode, Gdk.ModifierType mod_state)
     {
         info ("event\n");
+
         /* Clear on escape */
         var state = mod_state & (Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK);
 
@@ -139,23 +150,6 @@ public class MathDisplay : Gtk.Box
             GtkSource.Completion completion = source_view.get_completion ();
             completion.hide ();
             return true;
-        } else if (state == Gdk.ModifierType.ALT_MASK && (keyval == Gdk.Key.Left || keyval == Gdk.Key.Right))
-        {
-            /*switch (keyval)
-            {
-            case Gdk.Key.Left:
-                history.current -= 1;
-                break;
-            case Gdk.Key.Right:
-                history.current += 1;
-                break;
-            }
-            HistoryEntry? entry = history.get_entry_at (history.current);
-            if (entry != null) {
-                equation.clear();
-                insert_text (entry.answer_label.get_text ());
-            }
-            return true;*/
         }
 
         /* Ignore keypresses while calculating */
@@ -269,6 +263,23 @@ public class MathDisplay : Gtk.Box
             }
         }
 
+        /* Disable auto-completion when inputting hex numbers */
+        if (state == 0 && equation.number_base == 16)
+        {
+            uint digit = 0;
+            if (c >= 'A' && c <= 'F')
+                digit = c - 'A' + 10;
+            if (c >= 'a' && c <= 'f')
+                digit = c - 'a' + 10;
+            if (digit != 0)
+            {
+                set_enable_autocompletion (false);
+                equation.insert_digit (digit);
+                set_enable_autocompletion (true);
+                return true;
+            }
+        }
+
         /* Shortcuts */
         if (state == Gdk.ModifierType.CONTROL_MASK)
         {
@@ -292,24 +303,26 @@ public class MathDisplay : Gtk.Box
             case Gdk.Key.p:
                 equation.insert ("π");
                 return true;
-    	    case Gdk.Key.t:
+            case Gdk.Key.t:
                 equation.insert ("τ");
                 return true;
             case Gdk.Key.r:
                 equation.insert ("√");
                 return true;
             case Gdk.Key.o:
-                equation.insert("˚");
+                if (((MathWindow) root).buttons.mode == ButtonMode.PROGRAMMING)
+                    return false;
+                equation.insert("°");
                 return true;
             case Gdk.Key.u:
                 equation.insert ("µ");
                 return true;
             case Gdk.Key.minus:
-                 equation.insert ("⁻");
-                 return true;
+                equation.insert ("⁻");
+                return true;
             case Gdk.Key.apostrophe:
-                 equation.insert ("°");
-                 return true;
+                equation.insert ("°");
+                return true;
             }
         }
         if (state == Gdk.ModifierType.ALT_MASK)
@@ -321,6 +334,10 @@ public class MathDisplay : Gtk.Box
                 return true;
             case Gdk.Key.bracketright:
                 equation.insert ("⌋");
+                return true;
+            case Gdk.Key.Left:
+            case Gdk.Key.Right:
+                arr_key_pressed (keyval);
                 return true;
             }
         }
@@ -425,18 +442,41 @@ public class MathDisplay : Gtk.Box
         return false;
     }
 
+    [GtkCallback]
+    private bool scroll_cb (Gtk.EventControllerScroll controller, double dx, double dy)
+    {
+        if (dy == 0 || dx != 0)
+            return Gdk.EVENT_PROPAGATE;
+
+        /* Scroll horizontally when vertically scrolled */
+        Gtk.Adjustment hadjustment = display_scrolled.get_hadjustment ();
+        double step = hadjustment.get_step_increment ();
+        double new_value = hadjustment.get_value () + dy * step;
+        hadjustment.set_value (new_value);
+
+        return Gdk.EVENT_STOP;
+    }
+
     private void status_changed_cb ()
     {
-        info_buffer.set_text (equation.status, -1);
+        info_view.buffer.text = equation.status;
+        if (equation.status != "")
+        {
+            announce (equation.status, Gtk.AccessibleAnnouncementPriority.MEDIUM);
+            if (!equation.in_solve)
+                add_css_class ("error");
+        }
+        else
+        {
+            remove_css_class ("error");
+        }
         if (equation.in_solve && !spinner.get_visible ())
         {
-            spinner.show ();
-            spinner.start ();
+            spinner.set_visible (true);
         }
         else if (!equation.in_solve && spinner.get_visible ())
         {
-            spinner.hide ();
-            spinner.stop ();
+            spinner.set_visible (false);
         }
     }
 

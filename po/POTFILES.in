@@ -1,9 +1,10 @@
 # List of source files containing translatable strings.
 # Please keep this file sorted alphabetically.
-data/org.gnome.Calculator.appdata.xml.in
 data/org.gnome.Calculator.desktop.in
+data/org.gnome.Calculator.metainfo.xml.in
 data/org.gnome.calculator.gschema.xml
 lib/currency.vala
+lib/currency-provider.vala
 lib/equation-lexer.vala
 lib/equation-parser.vala
 lib/equation.vala
@@ -18,6 +19,7 @@ lib/unit.vala
 search-provider/search-provider.vala
 src/ui/buttons-advanced.ui
 src/ui/buttons-basic.ui
+src/ui/buttons-conversion.ui
 src/ui/buttons-financial.ui
 src/ui/buttons-programming.ui
 src/gcalccmd.vala

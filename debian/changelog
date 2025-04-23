@@ -1,8 +1,156 @@
-gnome-calculator (1:43.0.Policorp-3) unstable; urgency=medium
+gnome-calculator (1:48.1-1) unstable; urgency=medium
 
-  * Disabled refresh-interval
+  * New upstream release
 
- -- Edson Juliano Drosdeck <edson@policorp.com.br>  Wed, 23 Apr 2025 12:18:12 +0000
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Thu, 17 Apr 2025 09:57:30 -0400
+
+gnome-calculator (1:48.0.2-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Mon, 24 Mar 2025 08:11:33 -0400
+
+gnome-calculator (1:48.0-1) unstable; urgency=medium
+
+  * Team upload
+  * New upstream release
+
+ -- Alessandro Astone <alessandro.astone@canonical.com>  Wed, 19 Mar 2025 16:26:08 +0100
+
+gnome-calculator (1:48~rc-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Thu, 06 Mar 2025 10:42:10 -0500
+
+gnome-calculator (1:48~beta-1) unstable; urgency=medium
+
+  * New upstream release
+  * Bump minimum gtk4
+  * Remove obsolete Breaks/Replaces
+  * Run wrap-and-sort
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Wed, 12 Feb 2025 18:05:13 -0500
+
+gnome-calculator (1:47.1-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Mon, 16 Dec 2024 13:10:14 -0500
+
+gnome-calculator (1:47.0-2) unstable; urgency=medium
+
+  [ Aurelien Jarno ]
+  * Increase build test timeout multiplier to fix riscv64 build
+    (Closes: #1084113)
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Sat, 26 Oct 2024 08:15:02 -0400
+
+gnome-calculator (1:47.0-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Sebastien Bacher <seb128@ubuntu.com>  Mon, 16 Sep 2024 16:10:11 +0200
+
+gnome-calculator (1:47~rc-1) experimental; urgency=medium
+
+  * New upstream release
+
+ -- Nathan Pratta Teodosio <nathan.teodosio@canonical.com>  Mon, 09 Sep 2024 14:50:53 +0200
+
+gnome-calculator (1:47~beta-1) experimental; urgency=medium
+
+  * New upstream release
+  * Bump minimum GTK4 & libadwaita
+  * Bump Standards Version to 4.7.0
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Fri, 09 Aug 2024 12:41:22 -0400
+
+gnome-calculator (1:46.1-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Tue, 28 May 2024 15:58:19 -0400
+
+gnome-calculator (1:46.0-1) unstable; urgency=medium
+
+  * New upstream release
+  * Update Homepage
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Thu, 28 Mar 2024 11:43:53 -0400
+
+gnome-calculator (1:46~beta-1) unstable; urgency=medium
+
+  * New upstream release
+  * Bump minimum GTK4 & libsoup3
+  * Stop using debian/control.in and dh_gnome_clean
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Mon, 12 Feb 2024 15:30:30 -0500
+
+gnome-calculator (1:45.0.2-1) unstable; urgency=medium
+
+  * Team upload
+  * New upstream release
+
+ -- Jarred Wilson <jarred.wilson@canonical.com>  Mon, 18 Sep 2023 11:09:53 -0400
+
+gnome-calculator (1:45.0.1-1) unstable; urgency=medium
+
+  * Team upload
+  * New upstream release
+
+ -- Jarred Wilson <jarred.wilson@canonical.com>  Tue, 12 Sep 2023 09:49:21 -0400
+
+gnome-calculator (1:45.0-3) unstable; urgency=medium
+
+  * Drop all patches: no longer needed
+  * debian/control.in: Bump minimum libadwaita to 1.4 beta
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Wed, 30 Aug 2023 18:41:01 -0400
+
+gnome-calculator (1:45.0-2) unstable; urgency=medium
+
+  * Don't provide unused pkgconfig & other development files
+    (Closes: #999449, #1050228)
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Tue, 22 Aug 2023 10:19:37 -0400
+
+gnome-calculator (1:45.0-1) unstable; urgency=medium
+
+  * New upstream release
+  * Add second patch to revert another change requiring libadwaita 1.4
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Wed, 16 Aug 2023 17:10:17 -0400
+
+gnome-calculator (1:45~beta-2) unstable; urgency=medium
+
+  * Add patch to revert change that requires libadwaita 1.4 (Closes: #1043559)
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Tue, 15 Aug 2023 13:03:50 -0400
+
+gnome-calculator (1:45~beta-1) unstable; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Thu, 10 Aug 2023 14:39:04 -0400
+
+gnome-calculator (1:44.0-2) unstable; urgency=medium
+
+  * Release to unstable
+
+ -- Jeremy Bícha <jbicha@ubuntu.com>  Fri, 21 Jul 2023 12:30:50 -0400
+
+gnome-calculator (1:44.0-1) experimental; urgency=medium
+
+  * New upstream release
+
+ -- Amin Bandali <bandali@ubuntu.com>  Mon, 27 Mar 2023 11:37:44 -0400
+
+gnome-calculator (1:44~beta-1) experimental; urgency=medium
+
+  * New upstream release
+
+ -- Jeremy Bicha <jbicha@ubuntu.com>  Tue, 14 Feb 2023 15:26:27 -0500
 
 gnome-calculator (1:43.0.1-2) unstable; urgency=medium
 

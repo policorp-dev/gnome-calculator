@@ -6,8 +6,8 @@
 
   <name xml:lang="en">GNOME Calculator</name>
   <shortdesc xml:lang="en">Desktop calculator</shortdesc>
-  <homepage rdf:resource="https://wiki.gnome.org/Apps/Calculator" />
-  <mailing-list rdf:resource="https://discourse.gnome.org/tag/calculator" />
+  <homepage rdf:resource="https://apps.gnome.org/Calculator" />
+  <support-forum rdf:resource="https://discourse.gnome.org/tag/calculator" />
   <download-page rdf:resource="http://download.gnome.org/sources/gnome-calculator/" />
   <bug-database rdf:resource="https://gitlab.gnome.org/GNOME/gnome-calculator/issues" />
   <repository>
@@ -19,21 +19,6 @@
   <category rdf:resource="http://api.gnome.org/doap-extensions#core-apps" />
   <programming-language>Vala</programming-language>
   <description xml:lang="en">Calculator is an application that solves mathematical equations and is suitable as a default application in a Desktop environment</description>
-
-  <maintainer>
-    <foaf:Person>
-      <foaf:name>Alberto Ruiz</foaf:name>
-      <foaf:mbox rdf:resource="mailto:aruiz@gnome.org" />
-      <gnome:userid>aruiz</gnome:userid>
-    </foaf:Person>
-  </maintainer>
-  <maintainer>
-    <foaf:Person>
-      <foaf:name>Arth Patel</foaf:name>
-      <foaf:mbox rdf:resource="mailto:arth.svnit@gmail.com" />
-      <gnome:userid>arthpatel</gnome:userid>
-    </foaf:Person>
-  </maintainer>
   <maintainer>
     <foaf:Person>
       <foaf:name>Robert Roth</foaf:name>

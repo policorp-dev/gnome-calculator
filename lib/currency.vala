@@ -24,9 +24,18 @@ public class CurrencyManager : Object
         }
     }
 
-    public signal void updated ();
+    public signal void updated (string? symbol = null);
 
     public bool loaded { get; private set; }
+
+    public string[] get_provider_links () {
+        var links = new string [providers.length ()];
+        var i = 0;
+        foreach (var p in providers) {
+            links[i++] = "<a href=\"%s\">%s</a>".printf (p.attribution_link, p.provider_name);
+        }
+        return links;
+    }
 
     public void add_provider (CurrencyProvider provider) {
         providers.append (provider);
@@ -53,6 +62,7 @@ public class CurrencyManager : Object
 
         default_currency_manager = new CurrencyManager ();
         default_currency_manager.currencies.append (new Currency ("AED", _("UAE Dirham"), "إ.د"));
+        default_currency_manager.currencies.append (new Currency ("ARS", _("Argentine Peso"), "$"));
         default_currency_manager.currencies.append (new Currency ("AUD", _("Australian Dollar"), "$"));
         default_currency_manager.currencies.append (new Currency ("BDT", _("Bangladeshi Taka"), "৳"));
         default_currency_manager.currencies.append (new Currency ("BGN", _("Bulgarian Lev"), "лв"));
@@ -81,6 +91,7 @@ public class CurrencyManager : Object
         default_currency_manager.currencies.append (new Currency ("IRR", _("Iranian Rial"), "﷼"));
         default_currency_manager.currencies.append (new Currency ("ISK", _("Icelandic Krona"), "kr"));
         default_currency_manager.currencies.append (new Currency ("JPY", _("Japanese Yen"), "¥"));
+        default_currency_manager.currencies.append (new Currency ("JMD", _("Jamaican Dollar"), "$"));
         default_currency_manager.currencies.append (new Currency ("KRW", _("South Korean Won"), "₩"));
         default_currency_manager.currencies.append (new Currency ("KWD", _("Kuwaiti Dinar"), "ك.د"));
         default_currency_manager.currencies.append (new Currency ("KZT", _("Kazakhstani Tenge"), "₸"));
@@ -89,6 +100,7 @@ public class CurrencyManager : Object
         default_currency_manager.currencies.append (new Currency ("MUR", _("Mauritian Rupee"), "Rs"));
         default_currency_manager.currencies.append (new Currency ("MXN", _("Mexican Peso"), "$"));
         default_currency_manager.currencies.append (new Currency ("MYR", _("Malaysian Ringgit"), "RM"));
+        default_currency_manager.currencies.append (new Currency ("NGN", _("Nigerian Naira"), "₦"));
         default_currency_manager.currencies.append (new Currency ("NOK", _("Norwegian Krone"), "kr"));
         default_currency_manager.currencies.append (new Currency ("NPR", _("Nepalese Rupee"), "Rs"));
         default_currency_manager.currencies.append (new Currency ("NZD", _("New Zealand Dollar"), "$"));
@@ -99,7 +111,7 @@ public class CurrencyManager : Object
         default_currency_manager.currencies.append (new Currency ("PLN", _("Polish Zloty"), "zł"));
         default_currency_manager.currencies.append (new Currency ("QAR", _("Qatari Riyal"), "ق.ر"));
         default_currency_manager.currencies.append (new Currency ("RON", _("New Romanian Leu"), "L"));
-        default_currency_manager.currencies.append (new Currency ("RUB", _("Russian Rouble"), "руб."));
+        default_currency_manager.currencies.append (new Currency ("RUB", _("Russian Ruble"), "₽"));
         default_currency_manager.currencies.append (new Currency ("SAR", _("Saudi Riyal"), "س.ر"));
         default_currency_manager.currencies.append (new Currency ("RSD", _("Serbian Dinar"), "дин"));
         default_currency_manager.currencies.append (new Currency ("SEK", _("Swedish Krona"), "kr"));
@@ -108,38 +120,40 @@ public class CurrencyManager : Object
         default_currency_manager.currencies.append (new Currency ("TND", _("Tunisian Dinar"), "ت.د"));
         default_currency_manager.currencies.append (new Currency ("TRY", _("Turkish Lira"), "₺"));
         default_currency_manager.currencies.append (new Currency ("TTD", _("T&T Dollar (TTD)"), "$"));
+        default_currency_manager.currencies.append (new Currency ("TWD", _("New Taiwan Dollar"), "NT$"));
+        default_currency_manager.currencies.append (new Currency ("UAH", _("Ukrainian Hryvnia"), "₴"));
         default_currency_manager.currencies.append (new Currency ("USD", _("US Dollar"), "$"));
         default_currency_manager.currencies.append (new Currency ("UYU", _("Uruguayan Peso"), "$"));
-        default_currency_manager.currencies.append (new Currency ("VEF", _("Venezuelan Bolívar"), "Bs F"));
+        default_currency_manager.currencies.append (new Currency ("VND", _("Vietnamese Dong"), "₫"));
         default_currency_manager.currencies.append (new Currency ("ZAR", _("South African Rand"), "R"));
 
         if (defaultProviders) {
             new ImfCurrencyProvider (default_currency_manager);
+            new UnCurrencyProvider  (default_currency_manager);
             new EcbCurrencyProvider (default_currency_manager);
+            new BCCurrencyProvider  (default_currency_manager, "TWD", "fxtwdcad");
             default_currency_manager.initialize_providers (asyncLoad);
         }
 
         return default_currency_manager;
     }
 
-    private void update ()
+    private void update (string? symbol = null)
     {
         loaded = false;
         foreach (var p in providers) {
-            if (p.is_loaded ()) {
-                loaded = true;
-                break;
-            }
+            loaded = p.loaded;
+            break;
         }
-        updated ();
+        updated (symbol);
     }
 
     public void initialize_providers (bool asyncLoad = true)
     {
         /* Start downloading the rates if they are outdated. */
         foreach (var p in providers) {
-            p.updated.connect ( () => { update (); });
-            p.update_rates (asyncLoad);
+            p.updated.connect ( (symbol) => { update (symbol); });
+            p.update_rates (false);
         }
     }
 

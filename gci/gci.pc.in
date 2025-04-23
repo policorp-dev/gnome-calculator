@@ -5,9 +5,9 @@ datadir=@prefix@/share
 includedir=@prefix@/include
 
 Name: libgcalc
-Description: GNOME Calculator Libray GTK Interface
-URL: http://live.gnome.org/
+Description: GNOME Calculator Library GTK Interface
+URL: https://apps.gnome.org/Calculator
 Version: @PROJECT_VERSION@
-Requires.private: gcalc-2 >= 3.34 gtk+-3.0 > 3.19.3
+Requires.private: gcalc-2 >= 3.34 gtk4 >= 4.4.1
 Libs: -L${libdir} -lgci-@API_VERSION@
 Cflags: -I${includedir}/gci-@API_VERSION@
