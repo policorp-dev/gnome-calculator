@@ -854,7 +854,7 @@ public class Number : GLib.Object
         var len = text.length;
         var offset = wordlen / 4;
         offset = len > offset ? (int) len - offset: 0;
-        return mp_set_from_string (text.substring (offset), 16);
+        return mp_set_from_string (text.substring (offset), 16, false);
     }
 
     /* Sets z = x shifted by 'count' bits.  Positive shift increases the value, negative decreases */
@@ -866,20 +866,21 @@ public class Number : GLib.Object
             error = _("Shift is only possible on integer values");
             return new Number.integer (0);
         }
-
+            
+          /* Initialize an integer 2^count */
+        var operand = new Number.unsigned_integer(2).xpowy_integer(count.abs());
+        /* If positive shift return x*operand */
         if (count >= 0)
         {
-            var multiplier = 1;
-            for (var i = 0; i < count; i++)
-                multiplier *= 2;
-            return multiply_integer (multiplier);
+            return multiply(operand);
         }
+        /* If negative return floor ( x/operand ) */
         else
         {
-            var multiplier = 1;
-            for (var i = 0; i < -count; i++)
-                multiplier *= 2;
-            return divide_integer (multiplier).floor ();
+            if (compare(operand) < 0){
+               return new Number.integer(0);
+            }
+            return divide(operand).floor ();
         }
     }
 
@@ -894,6 +895,86 @@ public class Number : GLib.Object
     {
         return ones_complement (wordlen).add (new Number.integer (1));
     }
+
+    /* In: An p := p \in 2Z+1; An b := gcd(b,p) = 1
+      Out:  A boolean showing that p is probably prime */
+    private bool is_sprp (Number p, uint64 b)
+    {
+      var unit = new Number.unsigned_integer(1);
+      var pminus = p.subtract(unit);
+      var d = pminus;
+      var two = new Number.unsigned_integer(2);
+
+      uint64 twofactor = 0;
+         // Strip out factors of two
+        while (true)
+        {
+            var tmp = d.divide (two);
+            if (tmp.is_integer ())
+            {
+                d = tmp;
+                twofactor = twofactor + 1;
+            }
+            else
+                break;
+        }
+
+       var x = new Number.unsigned_integer(b).modular_exponentiation(d,p);
+
+       if ((x.equals(unit)) || (x.equals(pminus))){
+          return true;
+       }
+
+     for (var i = 1; i < twofactor; i++)
+     {
+        x = x.multiply (x);
+        x = x.modulus_divide(p);
+
+        if (x.equals(pminus))
+        {
+          return true;
+        }
+     }
+      return false;
+    }
+
+    /* In : An x := x \in 2Z+1 and gcd(x,[2,..,2ln(2)**2])=1
+       Out: A boolean correctly evaluating x as composite or prime assuming the GRH
+
+     Even if the GRH is false, the probability of number-theoretic error is far lower than
+     machine error */
+
+    private bool is_prime(Number x)
+    {
+      const uint64 BASES[13] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37,41};
+
+      var sup = x.ln().to_unsigned_integer() + 1;
+      /* J.Sorenson & J.Webster's  optimization */
+      if (sup <  56)
+      {
+        for (var i = 0; i < 13; i++)
+        {
+          if (!is_sprp(x,BASES[i])){
+            return false;
+          }
+        }
+        return true;
+      }
+      else
+      {
+        sup = sup*sup*2;
+
+        for (var i = 0; i < sup; i++)
+         {
+           if (!is_sprp(x,i))
+           {
+            return false;
+           }
+         }
+        return true;
+       }
+    }
+
 
     /* Returns a list of all prime factors in x as Numbers */
     public List<Number?> factorize ()
@@ -914,12 +995,17 @@ public class Number : GLib.Object
             return factors;
         }
 
+        if (value.compare(new Number.integer(0xFFFFFFFF)) > 0)
+        {
+        if (is_prime(value))
+        {
+          factors.append (value);
+          return factors;
+        }
+        }
         // if value < 2^64-1, call for factorize_uint64 function which deals in integers
 
-        uint64 num = 1;
-        num = num << 63;
-        num += (num - 1);
-        var int_max = new Number.unsigned_integer (num);
+        var int_max = new Number.unsigned_integer (0xFFFFFFFFFFFFFFFF);
 
         if (value.compare (int_max) <= 0)
         {
@@ -1096,7 +1182,7 @@ public class Number : GLib.Object
             text_out[offset_out] = digits[bitwise_operator (v1, v2)];
         }
 
-        return mp_set_from_string ((string) text_out, 16);
+        return mp_set_from_string ((string) text_out, 16, false);
     }
 
     private int hex_to_int (char digit)
@@ -1144,7 +1230,7 @@ private static int parse_literal_prefix (string str, ref int prefix_len)
 // FIXME: Re-add overflow and underflow detection
 
 /* Sets z from a string representation in 'text'. */
-public Number? mp_set_from_string (string str, int default_base = 10)
+public Number? mp_set_from_string (string str, int default_base = 10, bool may_have_prefix = true)
 {
     if (str.index_of_char ('°') >= 0)
         return set_from_sexagesimal (str);
@@ -1178,7 +1264,8 @@ public Number? mp_set_from_string (string str, int default_base = 10)
         base_multiplier *= 10;
     }
 
-    literal_base = parse_literal_prefix (str, ref base_prefix);
+    if (may_have_prefix)
+        literal_base = parse_literal_prefix (str, ref base_prefix);
 
     if (number_base != 0 && literal_base != 0 && literal_base != number_base)
         return null;
@@ -1337,3 +1424,4 @@ public bool mp_is_overflow (Number x, int wordlen)
     var t2 = new Number.integer (2).xpowy_integer (wordlen);
     return t2.compare (x) > 0;
 }
+

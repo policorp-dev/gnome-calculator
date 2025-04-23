@@ -13,8 +13,6 @@ public class Calculator : Adw.Application
 {
     private Settings settings;
     private MathWindow last_opened_window;
-    private MathPreferencesDialog preferences_dialog;
-    private Gtk.ShortcutsWindow shortcuts_window;
     private static string program_name = null;
     private static string equation_string = null;
     private static string mode_string = null;
@@ -31,8 +29,6 @@ public class Calculator : Adw.Application
     private const ActionEntry[] app_entries =
     {
         { "new-window", new_window_cb, null, null, null },
-        { "preferences", show_preferences_cb, null, null, null },
-        { "shortcuts", keyboard_shortcuts_cb, null, null, null },
         { "help", help_cb, null, null, null },
         { "about", about_cb, null, null, null },
         { "quit", quit_cb, null, null, null },
@@ -61,6 +57,9 @@ public class Calculator : Adw.Application
         var source_units = settings.get_string ("source-units");
         var target_units = settings.get_string ("target-units");
         var precision = settings.get_int ("precision");
+        var maximized = settings.get_boolean ("window-maximized");
+        int width, height;
+        settings.get ("window-size", "(ii)", out width, out height);
 
         var equation = new MathEquation ();
         equation.accuracy = accuracy;
@@ -79,6 +78,8 @@ public class Calculator : Adw.Application
 
         var current_window = new MathWindow (this, equation);
         current_window.set_title (_("Calculator"));
+        current_window.maximized = maximized;
+        current_window.set_default_size (width, height);
 
         var buttons = current_window.buttons;
         buttons.programming_base = number_base;
@@ -89,16 +90,18 @@ public class Calculator : Adw.Application
         set_accels_for_action ("win.mode::financial", {"<control><alt>F"});
         set_accels_for_action ("win.mode::programming", {"<control><alt>P"});
         set_accels_for_action ("win.mode::keyboard", {"<control><alt>K", "<control><alt>T"});
+        set_accels_for_action ("win.mode::conversion", {"<control><alt>C"});
         set_accels_for_action ("win.copy", {"<control>C"});
         set_accels_for_action ("win.paste", {"<control>V"});
         set_accels_for_action ("win.undo", {"<control>Z"});
         set_accels_for_action ("win.close", {"<control>W"});
         set_accels_for_action ("win.redo", {"<control><shift>Z"});
-        set_accels_for_action ("win.clear", {"<Primary>Escape"});
+        set_accels_for_action ("win.clear", {"<control>Escape"});
 
         set_accels_for_action ("app.quit", {"<control>Q"});
         set_accels_for_action ("app.new-window", {"<control>N"});
         set_accels_for_action ("app.help", {"F1"});
+        set_accels_for_action ("app.preferences", {"<control>comma"});
         set_accels_for_action ("app.shortcuts", {"<control>question"});
         return current_window;
     }
@@ -119,11 +122,6 @@ public class Calculator : Adw.Application
             CurrencyManager.get_default ().refresh_interval = settings.get_int ("refresh-interval");
             CurrencyManager.get_default ().refresh_async ();
         });
-    }
-
-    private MathWindow get_active_math_window ()
-    {
-        return (MathWindow) get_active_window ();
     }
 
     protected override void activate ()
@@ -163,6 +161,9 @@ public class Calculator : Adw.Application
             case "keyboard":
                 mode = ButtonMode.KEYBOARD;
                 break;
+            case "conversion":
+                mode = ButtonMode.CONVERSION;
+                break;
             }
             last_opened_window.buttons.mode = mode;
         }
@@ -170,25 +171,23 @@ public class Calculator : Adw.Application
 
     protected override void shutdown ()
     {
-        base.shutdown ();
 
         var window = last_opened_window;
         var equation = window.equation;
         var buttons = window.buttons;
 
         settings.set_enum ("button-mode", buttons.mode);
-        settings.set_int ("accuracy", equation.accuracy);
-        settings.set_int ("word-size", equation.word_size);
-        settings.set_boolean ("show-thousands", equation.show_thousands_separators);
-        settings.set_boolean ("show-zeroes", equation.show_trailing_zeroes);
-        settings.set_enum ("number-format", equation.number_format);
-        settings.set_enum ("angle-units", equation.angle_units);
         settings.set_string ("source-currency", equation.source_currency);
         settings.set_string ("target-currency", equation.target_currency);
         settings.set_string ("source-units", equation.source_units);
         settings.set_string ("target-units", equation.target_units);
         settings.set_int ("base", buttons.programming_base);
+        settings.set_boolean ("window-maximized", window.maximized);
+        int width, height;
+        window.get_default_size(out width, out height);
+        settings.set ("window-size", "(ii)", width, height);
         settings.apply ();
+        base.shutdown ();
     }
 
     protected override int handle_local_options (GLib.VariantDict options)
@@ -257,42 +256,6 @@ public class Calculator : Adw.Application
         return -1;
     }
 
-    private void show_preferences_cb ()
-    {
-        if (preferences_dialog == null)
-        {
-            preferences_dialog = new MathPreferencesDialog (get_active_math_window ().equation);
-            preferences_dialog.set_transient_for (get_active_window ());
-        }
-        preferences_dialog.present ();
-    }
-
-    private void keyboard_shortcuts_cb ()
-    {
-        if (shortcuts_window == null)
-        {
-            var builder = new Gtk.Builder ();
-            try
-            {
-                builder.add_from_resource ("/org/gnome/calculator/math-shortcuts.ui");
-            }
-            catch (Error e)
-            {
-                error ("Error loading shortcuts window UI: %s", e.message);
-            }
-
-            shortcuts_window = builder.get_object ("shortcuts-calculator") as Gtk.ShortcutsWindow;
-            shortcuts_window.close_request.connect (() => {
-                shortcuts_window = null;
-                return false;
-            });
-        }
-
-        if (get_active_window () != shortcuts_window.get_transient_for ())
-            shortcuts_window.set_transient_for (get_active_window ());
-        shortcuts_window.present ();
-    }
-
     private void help_cb ()
     {
         Gtk.show_uri (get_active_window (), "help:gnome-calculator", Gdk.CURRENT_TIME);
@@ -315,15 +278,15 @@ public class Calculator : Adw.Application
             null
         };
 
-        var about = new Adw.AboutWindow () {
-            transient_for = get_active_window (),
+        var about = new Adw.AboutDialog () {
             application_name = _("Calculator"),
             application_icon = APP_ID,
             developer_name = _("The GNOME Project"),
             version =  VERSION,
-            website = "https://wiki.gnome.org/Apps/Calculator",
-            issue_url = "https://gitlab.gnome.org/GNOME/gnome-calculator/-/issues/new",
-            copyright = "\xc2\xa9 1986–2022 The Calculator authors",
+            website = "https://apps.gnome.org/Calculator",
+            issue_url = "https://gitlab.gnome.org/GNOME/gnome-calculator/-/issues/",
+            /* Application Copyrights for the calculator authors */
+            copyright = _("\xc2\xa9 1986–2023 The Calculator authors"),
             /* We link to MPFR and MPC which are  LGPLv3+, so Calculator cannot be conveyed as GPLv2+ */
             license_type = Gtk.License.GPL_3_0,
             developers = developers,
@@ -332,25 +295,28 @@ public class Calculator : Adw.Application
             translator_credits = _("translator-credits")
         };
 
-        about.present ();
+        var providers = string.joinv(", ", CurrencyManager.get_default ().get_provider_links ());
+        about.add_legal_section ( _("Exchange rate data providers"), null, Gtk.License.CUSTOM, _("Exchange rates data by %s").printf(providers));
+        about.present (get_active_window ());
     }
 
     private void quit_cb ()
     {
         if (get_windows ().length () > 1)
         {
-            var dialog = new Gtk.MessageDialog.with_markup (get_active_math_window (), Gtk.DialogFlags.MODAL,
-                                                            Gtk.MessageType.QUESTION, Gtk.ButtonsType.CANCEL,
-                                                            _("Are you sure you want to close all open windows?"));
-            dialog.add_buttons (_("Close _All"), Gtk.ResponseType.CLOSE);
+            var dialog = new Adw.AlertDialog (_("Close All?"), _("Are you sure you want to close all open windows?"));
+            dialog.add_responses ("cancel", _("_Cancel"),
+                                  "close-all", _("Close _All"));
 
-
+            dialog.set_response_appearance ("close-all", Adw.ResponseAppearance.DESTRUCTIVE);
+            dialog.set_default_response ("cancel");
+            dialog.set_close_response ("cancel");
             dialog.response.connect ((result) => {
-                if (result == Gtk.ResponseType.CLOSE)
+                if (result == "close-all")
                     this.quit ();
             });
 
-            dialog.show ();
+            dialog.present (get_active_window ());
         } else {
             this.quit ();
         }
@@ -359,7 +325,7 @@ public class Calculator : Adw.Application
     private void new_window_cb ()
     {
         var window = create_new_window (settings);
-        window.show ();
+        window.present ();
     }
 
     public static int main (string[] args)
@@ -375,7 +341,7 @@ public class Calculator : Adw.Application
 
         program_name = Path.get_basename (args [0]);
 
-        Gtk.Window.set_default_icon_name (APP_ID + "-symbolic");
+        Gtk.Window.set_default_icon_name (APP_ID);
 
         var app = new Calculator ();
 

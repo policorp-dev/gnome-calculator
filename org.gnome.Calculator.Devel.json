@@ -1,12 +1,16 @@
 {
-    "app-id" : "org.gnome.Calculator.Devel",
-    "runtime" : "org.gnome.Sdk",
+    "id" : "org.gnome.Calculator.Devel",
+    "runtime" : "org.gnome.Platform",
     "runtime-version" : "master",
     "sdk" : "org.gnome.Sdk",
     "command" : "gnome-calculator",
     "tags" : [
         "nightly"
     ],
+    "build-options" : {
+        "prepend-path" : "/usr/lib/sdk/vala-nightly/bin/",
+        "prepend-ld-library-path" : "/usr/lib/sdk/vala-nightly/lib"
+    },
     "desktop-file-name-prefix" : "(Nightly) ",
     "finish-args" : [
         "--share=ipc",
@@ -39,8 +43,8 @@
             "sources" : [
                 {
                     "type" : "archive",
-                    "url" : "http://www.mpfr.org/mpfr-4.0.1/mpfr-4.0.1.tar.xz",
-                    "sha256" : "67874a60826303ee2fb6affc6dc0ddd3e749e9bfcb4c8655e3953d0458a6e16e"
+                    "url" : "https://www.mpfr.org/mpfr-4.1.1/mpfr-4.1.1.tar.xz",
+                    "sha256" : "ffd195bd567dbaffc3b98b23fd00aad0537680c9896171e44fe3ff79e28ac33d"
                 }
             ]
         },
@@ -52,32 +56,42 @@
             "sources" : [
                 {
                     "type" : "archive",
-                    "url" : "https://ftp.gnu.org/gnu/mpc/mpc-1.1.0.tar.gz",
-                    "sha256" : "6985c538143c1208dcb1ac42cedad6ff52e267b47e5f970183a3e75125b43c2e"
+                    "url" : "https://ftp.gnu.org/gnu/mpc/mpc-1.3.1.tar.gz",
+                    "sha256" : "ab642492f5cf882b74aa0cb730cd410a81edcdbec895183ce930e706c1c759b8"
                 }
             ]
         },
         {
             "name" : "gtksourceview",
             "buildsystem" : "meson",
+            "config-opts" : [
+                "-Dintrospection=disabled",
+                "-Dbuild-testsuite=false"
+            ],
             "sources" : [
                 {
                     "type" : "git",
                     "url" : "https://gitlab.gnome.org/GNOME/gtksourceview.git",
-                    "branch" : "master"
+                    "branch" : "5.14.1"
                 }
             ]
         },
         {
-            "name" : "gee",
+            "name" : "libgee",
+            "buildsystem" : "autotools",
             "config-opts" : [
                 "--disable-introspection"
             ],
+            "build-options" : {
+                "env" : {
+                    "ACLOCAL_PATH" : "/usr/lib/sdk/vala-nightly/share/aclocal"
+                }
+            },
             "sources" : [
                 {
-                    "type" : "archive",
-                    "url" : "https://download.gnome.org/sources/libgee/0.20/libgee-0.20.1.tar.xz",
-                    "sha256" : "bb2802d29a518e8c6d2992884691f06ccfcc25792a5686178575c7111fea4630"
+                    "type" : "git",
+                    "url" : "https://gitlab.gnome.org/GNOME/libgee.git",
+                    "branch" : "main"
                 }
             ]
         },
@@ -91,8 +105,8 @@
             ],
             "sources" : [
                 {
-                    "type" : "git",
-                    "url" : "https://gitlab.gnome.org/GNOME/gnome-calculator.git"
+                    "type" : "dir",
+                    "path" : "."
                 }
             ]
         }

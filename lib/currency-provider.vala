@@ -1,70 +1,78 @@
 public interface CurrencyProvider : Object {
 
-    public signal void updated ();
+    public signal void updated (string? currency = null);
 
-    public abstract void update_rates (bool asyncLoad = true);
+    public abstract void update_rates (bool asyncLoad = true, bool force = false);
 
     public abstract void set_refresh_interval (int interval, bool asyncLoad = true);
 
     public abstract void clear ();
 
-    public abstract bool is_loaded();
+    public abstract string attribution_link { owned get ; }
+
+    public abstract string provider_name { get ; }
+
+    public abstract bool loaded { get; protected set; }
 }
 
 public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
 
-    public abstract string rate_filepath {owned get ;}
+    public abstract string attribution_link { owned get ; }
 
-    public abstract string rate_source_url {get;}
+    public abstract string provider_name { get ; }
 
-    public abstract string source_name {get;}
+    public abstract string rate_filepath { owned get ; }
+
+    public abstract string rate_source_url { owned get; }
+
+    public abstract string source_name { owned get; }
+
+    public string? base_currency_symbol { get; construct set; }
 
     public int refresh_interval { get; private set; }
 
-    public void set_refresh_interval (int interval, bool asyncLoad = true) {
-        loaded = false;
-        updated ();
+    public bool loaded { get; protected set; }
 
+    public void set_refresh_interval (int interval, bool asyncLoad = true) {
         this.refresh_interval = interval;
+        if (refresh_interval == 0) return;
         update_rates (asyncLoad);
     }
 
-    public bool is_loaded() {
-        return loaded;
-    }
-
     protected bool loading;
-    protected bool loaded;
     protected List<Currency> currencies;
-    public CurrencyManager currency_manager {get; construct;}
+    protected uint update_callback = 0;
+    public CurrencyManager currency_manager { get; construct; }
+    public string user_agent { get; construct; default = "GNOME Calculator"; }
 
     public void clear () {
         FileUtils.remove (rate_filepath);
     }
 
-    public Currency register_currency(string symbol, string source) {
+    public Currency register_currency (string symbol, string source) {
         Currency currency = currency_manager.add_currency (symbol, source);
-        currencies.append(currency);
+        updated (symbol);
+        currencies.append (currency);
         return currency;
     }
 
-    public void update_rates (bool asyncLoad = true) {
+    public void update_rates (bool asyncLoad = true, bool force = false) {
         debug ("Updating %s rates ".printf(source_name));
+        loaded = false;
 
-        if (loading || loaded) return;
+        if (loading) return;
 
-        if (refresh_interval == 0) return;
+        loading = true;
 
         debug ("Checking %s rates ".printf(source_name));
 
-        if (!file_needs_update (rate_filepath, refresh_interval )) {
+        if (!force && !file_needs_update (rate_filepath, refresh_interval )) {
+            loading = false;
             do_load_rates ();
             return;
         }
 
         debug ("Loading %s rates ".printf(source_name));
-
-        loading = true;
 
         if (asyncLoad) {
             debug ("Downloading %s rates async".printf(source_name));
@@ -72,10 +80,35 @@ public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
         } else {
             debug ("Downloading %s rates sync".printf(source_name));
             this.download_file_sync (rate_source_url, rate_filepath, source_name);
+            loading = false;
             do_load_rates ();
         }
             
 
+    }
+
+    protected Currency? get_base_currency ()
+    {
+        if (base_currency_symbol == null)
+            return null;
+        var base_rate = get_currency (base_currency_symbol);
+        if (base_rate == null)
+        {
+            warning ("Cannot use %s rates as we don't have %s rate yet, retrying".printf (provider_name, base_currency_symbol));
+            currency_manager.updated.connect ((symbol) => {
+                if (symbol == base_currency_symbol) {
+                    if (update_callback > 0)
+                        Source.remove (update_callback);
+
+                    update_callback = Timeout.add (1000, () => {
+                        loading = false;
+                        return !do_load_rates ();
+                    });
+                }
+            });
+            return null;
+        }
+        return base_rate;
     }
 
     protected Currency? get_currency (string name)
@@ -83,10 +116,11 @@ public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
         return currency_manager.get_currency (name);
     }
 
-    protected virtual void do_load_rates () {
+    protected virtual bool do_load_rates () {
         debug ("Loaded %s rates ".printf(source_name));
         loaded = true;
         updated ();
+        return loaded;
     }
 
     /* A file needs to be redownloaded if it doesn't exist, or is too old.
@@ -109,7 +143,17 @@ public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
         if (now - modify_time > max_age)
             return true;
 
+        if (buf.st_size == 0)
+            return true;
+
         return false;
+    }
+
+    private Soup.Session build_session()
+    {
+        var session = new Soup.Session ();
+        session.set_user_agent ("%s".printf (user_agent));
+        return session;
     }
 
     protected virtual void download_file_sync (string uri, string filename, string source)
@@ -118,14 +162,16 @@ public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
         var directory = Path.get_dirname (filename);
         DirUtils.create_with_parents (directory, 0755);
 
-        var dest = File.new_for_path (filename);
-        var session = new Soup.Session ();
-        var message = new Soup.Message ("GET", uri);
         try
         {
-            var bodyinput = session.send (message, new GLib.Cancellable());
+            var dest = File.new_for_path (filename);
+            var session = build_session ();
+            var message = new Soup.Message ("GET", uri);
             var output = dest.replace (null, false, FileCreateFlags.REPLACE_DESTINATION);
-            output.splice (bodyinput, OutputStreamSpliceFlags.CLOSE_SOURCE | OutputStreamSpliceFlags.CLOSE_TARGET);
+            session.send_and_splice (message, output,
+                OutputStreamSpliceFlags.CLOSE_SOURCE | OutputStreamSpliceFlags.CLOSE_TARGET,
+                new GLib.Cancellable());
+
             loading = false;
             do_load_rates ();
             debug ("%s rates updated", source);
@@ -142,16 +188,16 @@ public abstract class AbstractCurrencyProvider : Object, CurrencyProvider {
         var directory = Path.get_dirname (filename);
         DirUtils.create_with_parents (directory, 0755);
 
-        var dest = File.new_for_path (filename);
-        var session = new Soup.Session ();
-        var message = new Soup.Message ("GET", uri);
         try
         {
-            var bodyinput = yield session.send_async (message, 1, new GLib.Cancellable());
+            var dest = File.new_for_path (filename);
+            var session = build_session ();
+            var message = new Soup.Message ("GET", uri);
             var output = yield dest.replace_async (null, false, FileCreateFlags.REPLACE_DESTINATION, Priority.DEFAULT);
-            yield output.splice_async (bodyinput,
-                                       OutputStreamSpliceFlags.CLOSE_SOURCE | OutputStreamSpliceFlags.CLOSE_TARGET,
-                                       Priority.DEFAULT);
+            yield session.send_and_splice_async (message, output,
+                                                 OutputStreamSpliceFlags.CLOSE_SOURCE | OutputStreamSpliceFlags.CLOSE_TARGET,
+                                                 Priority.DEFAULT, new GLib.Cancellable());
+
             loading = false;
             do_load_rates ();
             debug ("%s rates updated", source);
@@ -168,10 +214,16 @@ public class ImfCurrencyProvider : AbstractCurrencyProvider {
     public override string rate_filepath { owned get {
         return Path.build_filename (Environment.get_user_cache_dir (), "gnome-calculator", "rms_five.xls"); } }
 
-    public override string rate_source_url { get {
-        return "https://www.imf.org/external/np/fin/data/rms_five.aspx?tsvflag=Y"; } }
+    public override string rate_source_url { owned get {
+        return "https://exchange-api.gnome.org/imf/rms_five.xls"; } }
 
-    public override string source_name { get { return "IMF";} }
+    public override string attribution_link { owned get {
+        return "https://www.imf.org/external/np/fin/data/rms_five.aspx"; } }
+
+    public override string provider_name { get {
+        return _("International Monetary Fund"); } }
+
+    public override string source_name { owned get { return "IMF";} }
 
     private HashTable <string, string> get_name_map () {
         HashTable <string, string> name_map = new HashTable <string, string> (str_hash, str_equal);
@@ -226,11 +278,10 @@ public class ImfCurrencyProvider : AbstractCurrencyProvider {
         name_map.insert ("Tunisian dinar", "TND");
         name_map.insert ("U.A.E. dirham", "AED");
         name_map.insert ("Uruguayan peso", "UYU");
-        name_map.insert ("Bolivar Fuerte", "VEF");
         return name_map;
     }
 
-    protected override void do_load_rates ()
+    protected override bool do_load_rates ()
     {
         var name_map = get_name_map ();
 
@@ -242,7 +293,7 @@ public class ImfCurrencyProvider : AbstractCurrencyProvider {
         catch (Error e)
         {
             warning ("Failed to read exchange rates: %s", e.message);
-            return;
+            return false;
         }
 
         var lines = data.split ("\n", 0);
@@ -299,7 +350,7 @@ public class ImfCurrencyProvider : AbstractCurrencyProvider {
                 }
             }
         }
-        base.do_load_rates ();
+        return base.do_load_rates ();
     }
 
     public ImfCurrencyProvider (CurrencyManager _currency_manager)
@@ -372,20 +423,23 @@ public class EcbCurrencyProvider : AbstractCurrencyProvider {
     public override string rate_filepath { owned get {
         return Path.build_filename (Environment.get_user_cache_dir (), "gnome-calculator", "eurofxref-daily.xml"); } }
 
-    public override string rate_source_url { get {
+    public override string rate_source_url { owned get {
+        return "https://exchange-api.gnome.org/ecb/eurofxref-daily.xml"; } }
+
+    public override string attribution_link { owned get {
         return "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml"; } }
 
-    public override string source_name { get { return "ECB";} }
+    public override string provider_name { get {
+        return _("European Central Bank"); } }
 
-    protected override void do_load_rates ()
+    public override string source_name { owned get { return "ECB";} }
+
+    protected override bool do_load_rates ()
     {
         /* Scale rates to the EUR value */
-        var eur_rate = get_currency ("EUR");
+        var eur_rate = get_base_currency (); // based on EUR
         if (eur_rate == null)
-        {
-            warning ("Cannot use ECB rates as don't have EUR rate");
-            return;
-        }
+            return false;
 
         /* Set some fixed rates */
         set_ecb_fixed_rate ("BDT", "0.0099", eur_rate);
@@ -398,14 +452,14 @@ public class EcbCurrencyProvider : AbstractCurrencyProvider {
         if (document == null)
         {
             warning ("Couldn't parse ECB rate file %s", rate_filepath);
-            return;
+            return false;
         }
 
         var xpath_ctx = new Xml.XPath.Context (document);
         if (xpath_ctx == null)
         {
             warning ("Couldn't create XPath context");
-            return;
+            return false;
         }
 
         xpath_ctx.register_ns ("xref", "http://www.ecb.int/vocabulary/2002-08-01/eurofxref");
@@ -413,7 +467,7 @@ public class EcbCurrencyProvider : AbstractCurrencyProvider {
         if (xpath_obj == null)
         {
             warning ("Couldn't create XPath object");
-            return;
+            return false;
         }
         var len = (xpath_obj->nodesetval != null) ? xpath_obj->nodesetval->length () : 0;
         for (var i = 0; i < len; i++)
@@ -428,7 +482,7 @@ public class EcbCurrencyProvider : AbstractCurrencyProvider {
                 node = null;
         }
 
-        base.do_load_rates ();
+        return base.do_load_rates ();
     }
 
     private void set_ecb_rate (Xml.Node node, Currency eur_rate)
@@ -468,7 +522,170 @@ public class EcbCurrencyProvider : AbstractCurrencyProvider {
 
     public EcbCurrencyProvider (CurrencyManager _currency_manager)
     {
-        Object(currency_manager: _currency_manager);
+        Object(currency_manager: _currency_manager, base_currency_symbol: "EUR");
+        _currency_manager.add_provider (this);
+    }
+}
+
+public class BCCurrencyProvider : AbstractCurrencyProvider {
+    private string currency { get; private set; }
+    private string currency_filename { get; private set; }
+
+    public override string rate_filepath { owned get {
+        return Path.build_filename (Environment.get_user_cache_dir (), "gnome-calculator", "%s.xml".printf (currency_filename)); } }
+
+    public override string rate_source_url { owned get {
+        return "https://exchange-api.gnome.org/boc/%s.xml".printf (currency_filename); } }
+
+    public override string attribution_link { owned get {
+        return "https://www.bankofcanada.ca/valet/observations/%s/xml?recent=1".printf (currency_filename); } }
+
+    public override string provider_name { get {
+        return _("Bank of Canada"); } }
+
+    public override string source_name { owned get { return "BC-%s".printf (currency);} }
+
+    protected override bool do_load_rates ()
+    {
+        var cad_rate = get_base_currency (); // based on CAD
+        if (cad_rate == null)
+            return false;
+
+        Xml.Parser.init ();
+        var document = Xml.Parser.read_file (rate_filepath);
+        if (document == null)
+        {
+            warning ("Couldn't parse rate file %s", rate_filepath);
+            return false;
+        }
+
+        var xpath_ctx = new Xml.XPath.Context (document);
+        if (xpath_ctx == null)
+        {
+            warning ("Couldn't create XPath context");
+            return false;
+        }
+
+        var xpath_obj = xpath_ctx.eval_expression ("//observations/o[last()]/v");
+        if (xpath_obj == null)
+        {
+            warning ("Couldn't create XPath object");
+            return false;
+        }
+        var node = xpath_obj->nodesetval->item (0);
+        var rate = node->get_content ();
+
+        set_rate (currency, rate, cad_rate);
+
+        return base.do_load_rates ();
+    }
+
+    private void set_rate (string name, string value, Currency cad_rate)
+    {
+        debug ("Using BC rate of %s for %s", value, name);
+        var c = register_currency (name, source_name);
+        var r = mp_set_from_string (value);
+        var v = cad_rate.get_value ();
+        v = v.divide (r);
+        c.set_value (v);
+    }
+
+    public BCCurrencyProvider (CurrencyManager _currency_manager, string currency, string currency_filename)
+    {
+        Object(currency_manager: _currency_manager, base_currency_symbol: "CAD");
+        this.currency = currency;
+        this.currency_filename = currency_filename;
+        _currency_manager.add_provider (this);
+    }
+}
+public class UnCurrencyProvider : AbstractCurrencyProvider {
+    public override string rate_filepath { owned get {
+        return Path.build_filename (Environment.get_user_cache_dir (), "gnome-calculator", "un-daily.xls"); } }
+
+    public override string rate_source_url { owned get {
+        return "https://exchange-api.gnome.org/unt/un-daily.xls"; } }
+
+    public override string attribution_link { owned get {
+        return "https://treasury.un.org/operationalrates/OperationalRates.php"; } }
+
+    public override string provider_name { get {
+        return _("United Nations Treasury"); } }
+
+    public override string source_name { owned get { return "UNT";} }
+
+    private HashTable <string, string> get_currency_map () {
+        HashTable <string, string> name_map = new HashTable <string, string> (str_hash, str_equal);
+        name_map.insert ("JMD", "Jamaican Dollar");
+        name_map.insert ("ARS", "Argentine Peso");
+        name_map.insert ("UAH", "Ukrainian Hryvnia");
+        name_map.insert ("NGN", "Nigerian Naira");
+        name_map.insert ("VND", "Vietnamese Dong");
+        return name_map;
+    }
+
+    protected override bool do_load_rates ()
+    {
+        var usd_rate = get_base_currency (); // based on USD
+        if (usd_rate == null)
+            return false;
+
+        var currency_map = get_currency_map ();
+        string data;
+        try
+        {
+            FileUtils.get_contents (rate_filepath, out data);
+        }
+        catch (Error e)
+        {
+            warning ("Failed to read exchange rates: %s", e.message);
+            return false;
+        }
+
+        var lines = data.split ("\r\n", 0);
+
+        var in_data = false;
+
+        foreach (var line in lines)
+        {
+            line = line.chug ();
+
+            /* Start after first blank line, stop on next */
+            if (line == "")
+            {
+                if (!in_data)
+                {
+                   in_data = true;
+                   continue;
+                }
+                else
+                   break;
+            }
+            if (!in_data)
+                continue;
+
+            var tokens = line.split ("\t", 0);
+            int value_index = 4;
+            int symbol_index = 2;
+            if (value_index <= tokens.length && symbol_index <= tokens.length) 
+            {
+                var name = tokens [symbol_index];
+                var value = tokens [value_index].chug ();
+                if (name != null && value != null && get_currency (name) == null && currency_map.lookup (name) != null) {
+                    var c = register_currency (name, source_name);
+                    var r = mp_set_from_string (value);
+                    debug ("Registering %s with value '%s'\r\n", name, value);
+                    var v = usd_rate.get_value ();
+                    v = v.multiply (r);
+                    c.set_value (v);
+                }
+            }
+        }
+        return base.do_load_rates ();
+    }
+
+    public UnCurrencyProvider (CurrencyManager _currency_manager)
+    {
+        Object(currency_manager: _currency_manager, base_currency_symbol: "USD");
         _currency_manager.add_provider (this);
     }
 }

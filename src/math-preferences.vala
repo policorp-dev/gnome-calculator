@@ -8,7 +8,7 @@
  * license.
  */
 [GtkTemplate (ui = "/org/gnome/calculator/math-preferences.ui")]
-public class MathPreferencesDialog : Adw.PreferencesWindow
+public class MathPreferencesDialog : Adw.PreferencesDialog
 {
     public enum WordSize {
         8_BIT = 8,
@@ -32,11 +32,11 @@ public class MathPreferencesDialog : Adw.PreferencesWindow
     [GtkChild]
     private unowned Adw.ComboRow row_refresh_interval;
     [GtkChild]
-    private unowned Gtk.SpinButton spinbutton_decimals;
+    private unowned Adw.SpinRow row_decimals;
     [GtkChild]
-    private unowned Gtk.Switch switch_thousands_separators;
+    private unowned Adw.SwitchRow row_thousands_separators;
     [GtkChild]
-    private unowned Gtk.Switch switch_trailing_zeroes;
+    private unowned Adw.SwitchRow row_trailing_zeroes;
 
     private Settings settings;
 
@@ -75,21 +75,13 @@ public class MathPreferencesDialog : Adw.PreferencesWindow
         row_refresh_interval.set_expression (expression);
         row_refresh_interval.set_model (model);
 
-        spinbutton_decimals.value_changed.connect (() => { equation.accuracy = spinbutton_decimals.get_value_as_int (); });
-        switch_trailing_zeroes.state_set.connect ((state) => { equation.show_trailing_zeroes = state; return false; });
-        switch_thousands_separators.state_set.connect ((state) => { equation.show_thousands_separators = state; return false; });
+        settings.bind ("accuracy", row_decimals, "value", SettingsBindFlags.DEFAULT);
+        settings.bind ("show-zeroes", row_trailing_zeroes, "active", SettingsBindFlags.DEFAULT);
+        settings.bind ("show-thousands", row_thousands_separators, "active", SettingsBindFlags.DEFAULT);
+
         row_angle_units.notify["selected"].connect (row_angle_units_changed_cb);
         row_word_size.notify["selected"].connect (row_word_size_changed_cb);
         row_refresh_interval.notify["selected"].connect (row_refresh_interval_changed_cb);
-
-        spinbutton_decimals.set_value (equation.accuracy);
-        equation.notify["accuracy"].connect ((pspec) => { spinbutton_decimals.set_value (equation.accuracy); });
-
-        switch_thousands_separators.set_active (equation.show_thousands_separators);
-        equation.notify["show-thousands-separators"].connect (() => { switch_thousands_separators.set_active (equation.show_thousands_separators); });
-
-        switch_trailing_zeroes.set_active (equation.show_trailing_zeroes);
-        equation.notify["show-trailing_zeroes"].connect (() => { switch_trailing_zeroes.set_active (equation.show_trailing_zeroes); });
 
         set_combo_row_from_int (row_word_size, equation.word_size);
         equation.notify["word-size"].connect ((pspec) => { set_combo_row_from_int (row_word_size, equation.word_size); });
@@ -98,6 +90,7 @@ public class MathPreferencesDialog : Adw.PreferencesWindow
         equation.notify["angle-units"].connect ((pspec) => { set_combo_row_from_int (row_angle_units, equation.angle_units); });
 
         set_combo_row_from_int (row_refresh_interval, settings.get_int ("refresh-interval"));
+        settings.changed["refresh-interval"].connect ((pspec) => { set_combo_row_from_int (row_refresh_interval, settings.get_int ("refresh-interval")); });
 
         if (DEVELOPMENT_BUILD) {
             add_css_class ("devel");
@@ -163,12 +156,6 @@ public class MathPreferencesDialog : Adw.PreferencesWindow
         RefreshInterval value = (RefreshInterval) item.value;
         settings.set_int ("refresh-interval", value);
         CurrencyManager.get_default ().refresh_interval = value;
-    }
-
-    protected override bool close_request ()
-    {
-        hide ();
-        return true;
     }
 
     private void set_combo_row_from_int (Adw.ComboRow row, int value)

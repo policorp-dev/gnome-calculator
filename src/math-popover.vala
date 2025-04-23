@@ -23,6 +23,7 @@ public abstract class MathPopover<T> : Gtk.Popover
         this.equation = equation;
         this.model = model;
         this.compare_func = (a,b) => compare_func(a,b);
+        name_entry ().enable_undo = false;
         this.changed_handler = name_entry ().changed.connect (name_entry_changed_cb);
     }
 
@@ -32,8 +33,10 @@ public abstract class MathPopover<T> : Gtk.Popover
     private void name_entry_changed_cb (Gtk.Editable editable)
     {
         var entry = editable as Gtk.Entry;
-	SignalHandler.block (entry, changed_handler);
-        entry.text = entry.text.replace (" ", "_");
+        SignalHandler.block (entry, changed_handler);
+        var cursor = editable.get_position ();
+        editable.set_text (editable.text.replace (" ", "_"));
+        editable.set_position (cursor);
         SignalHandler.unblock (entry, changed_handler);
         add_button ().sensitive = entry.text != "";
     }
@@ -67,28 +70,32 @@ public abstract class MathPopover<T> : Gtk.Popover
 
     protected Gtk.Widget make_item_row (T item)
     {
-        var hbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 6);
+        var hbox = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 2);
+        hbox.halign = Gtk.Align.FILL;
 
         var label = new Gtk.Label (get_item_text (item));
-        label.set_margin_start (6);
+        label.set_margin_start (10);
         label.set_use_markup (true);
         label.halign = Gtk.Align.START;
+        label.hexpand = true;
         hbox.append (label);
 
         if (is_editable (item))
         {
             var button = new Gtk.Button.from_icon_name ("document-edit-symbolic");
-            button.get_style_context ().add_class ("flat");
+            button.set_has_frame (false);
             button.set_data<Object> ("object", item as Object);
             button.clicked.connect (save_function_cb);
+            button.halign = Gtk.Align.END;
             hbox.append (button);
         }
         if (is_deletable (item))
         {
-            var button = new Gtk.Button.from_icon_name ("list-remove-symbolic");
-            button.get_style_context ().add_class ("flat");
+            var button = new Gtk.Button.from_icon_name ("user-trash-symbolic");
+            button.set_has_frame (false);
             button.set_data<Object> ("object", item as Object);
             button.clicked.connect (delete_function_cb);
+            button.halign = Gtk.Align.END;
             hbox.append (button);
         }
         return hbox;

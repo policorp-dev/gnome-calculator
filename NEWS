@@ -1,3 +1,174 @@
+Overview of changes in gnome-calculator 48.1
+    * Updated translations
+    * Fix converter not visible when exchange rate refresh is set to never (fcusr)
+    * Align the text in the converter entries to right in RTL layout (fcusr)
+    * Use GNOME-hosted exchange rates instead of external sources (Robert Roth)
+    * Improved exchange rate handling (Robert Roth)
+
+Overview of changes in gnome-calculator 48.0.2
+    * Fix building with non-nightly vala
+
+Overview of changes in gnome-calculator 48.0.1
+    * Code cleanup and minor improvements (fcusr)
+    * Allow scrolling the display using scroll wheel (fcusr)
+    * Fixed conversions not working #451 (Robert Roth)
+
+Overview of changes in gnome-calculator 48.0
+    * Updated translations
+    * Fixed converter context menus not working (fcusr)
+    * Code cleanup and improvements (fcusr, Adrien Plazas)
+    * Improvements in function usage, brackets usage (Adrien Plazas)
+
+Overview of changes in gnome-calculator 48.rc
+    * Updated translations
+    * UI and styling fixes (fcusr, Adrien Plazas)
+    * Do not steal focus on window move #422 (Robert Roth)
+
+Overview of changes in gnome-calculator 48.beta
+    * Updated translations
+    * Added Conversion mode (fcusr)
+    * Ported financial dialogs to modern widgets (fcusr)
+    * programming: disable digits not available in current number base
+    * buttons: improvements to popover styling
+
+Overview of changes in gnome-calculator 48.alpha
+    * Updated translations
+    * a11y: Announce the calculation result even when done through the buttons #411 (Lukáš Tyrychtr)
+    * display: Cycle through history with Alt+Left/Right buttons #296 (Hari Rana)
+    * character-dialog: Modernized the character dialog (Hari Rana)
+    * history-entry: Apply dim label to some buttons (Hari Rana)
+    * math-preferences: Use header capitalization (Automeris naranja)
+    * converter: Use correct kJ unit shortName #427 (Robert Roth)
+    * converter: Fixed incorrect units in financial mode #424 (Robert Roth)
+    * converter: Added nanosecond unit (Robert Roth)
+    * tests: Fixed broken test on slower computers #434 (Robert Roth)
+    * history-view: Improve default size #419 (Robert Roth)
+    * display: Fixed incorrectly sized text entry #405 (Robert Roth)
+    * converter: Add pressure units !179 (Olexander Movchan, Anders Jonsson)
+    * converter: Updated russian ruble currency symbol and name #440 (Robert Roth)
+    * display: Fix crash on using Shift+Insert #442 (Robert Roth)
+    * converter: Fixed MJ and kWh conversion factors #445 (Çağatay Yiğit Şahin)
+    * tests: Added test to validate MJ and kWh conversion (Robert Roth)
+    * keyboard: Added shortcut to clear history #398 (Claudio Silva Junior)
+
+Overview of changes in gnome-calculator 47.0
+    * Updated translations
+    * Fixed flatpak build !181 (Hari Rana)
+    * Don't use symbolic icons for the window !182 (Balló György)
+
+Overview of changes in gnome-calculator 47.rc
+    * Updated translations
+    * Added brand colors !178 (Brage Fuglseth)
+
+Overview of changes in gnome-calculator 47.beta
+    * Updated translations
+    * Fix hex string conversion for bitwise operator !177 (Xiong Nandi)
+    * Force LTR for buttons !171 (Khalid Abu Shawarib)
+    * Added kWh, MJ, KJ unit support #417 (Robert Roth)
+    * Sort conversion categories alphabetically #395 (Robert Roth)
+    * Removed obsolete bulgarian translations #402 (Robert Roth)
+    * Only allow alphanumeric values for variable names #396 (Robert Roth)
+    * Replace base_label with buttons !173 (Clément Mathieu--Drif)
+    * Updated flathub badge !174 (Brage Fuglseth)
+    * Use adwaita spinner !175 (Cristopher Davis)
+
+Overview of changes in gnome-calculator 47.alpha
+    * Updated translations
+    * Support VND currency #387 (Robert Roth)
+    * Fixed incorrect event handling #392 (Robert Roth)
+    * Removed Shift left/right dropdown #330 (Robert Roth)
+    * Improved popover remove buttons #401 (Robert Roth)
+    * Use result format instead of number format #399 (Robert Roth)
+    * Ported to Adwaita adaptive dialogs (Robert Roth)
+    * Disable undo button if nothing to undo #280 (Robert Roth)
+    * Metainfo improvements (Andre Klapper)
+    * Keep last conversion options at launch #351 (Robert Roth)
+    * Minor improvements to the undo button !166 (Automeris naranja)
+    * Make sure to use the correct app id for development builds !170 (Christopher Davis)
+    * Stop using orange accent color !169 (Alice Mikhaylenko)
+    * A11y announce status changes !172 (Lukáš Tyrychtr)
+
+Overview of changes in gnome-calculator 46.0
+    * Updated translations
+    * Metainfo improvements (Alexandre Franke, Andre Klapper)
+    
+Overview of changes in gnome-calculator 46.rc
+    * Updated translations
+    * Metainfo (homepage, developer id) improvements (Sophie Herold, Robert Roth)
+
+Overview of changes in gnome-calculator 46.beta
+    * Updated translations
+
+Overview of changes in gnome-calculator 46.alpha
+    * Updated translations
+    * Allow substring search in the unit selection drop-downs #338 (Lukáš Tyrychtr)
+    * libsoup library usage update (Robert Roth)
+    * appdata updates !158 (Sabri Ünal)
+    * Ported some components to adwaita !159 (Pig)
+    * Support Argentine Peso currency #370 (Pacho Ramos)
+    * Reload conversion rates if in search-provider conversion fails !162 (Vladislav Yegorov)
+    * Add Troy ounce (ozt) as new unit !109 (Gwyneth Morgan)
+
+
+Overview of changes in gnome-calculator 45.0.2
+    * Updated translations
+
+Overview of changes in gnome-calculator 45.0.1
+    * Retagging release
+
+Overview of changes in gnome-calculator 45.rc
+    * Updated translations
+
+Overview of changes in gnome-calculator 45.0
+    * Updated translations
+    * Search provider performance improvements !154, !155, !156 (Christian Hergert)
+    * Use numeric font instead of monospace #290 (Robert Roth)
+    * Fixed electron-volt unit abbreviation #347 (Robert Roth)
+    * Fixed erroneous Joule unit name #348 (Robert Roth)
+    * Fixed missing build dependency !157 (Jeremy Bicha)
+
+Overview of changes in gnome-calculator 45.beta
+    * Updated translations
+    * Fixed variable and function popover reverse typing #335, #320 (Robert Roth)
+    * Better left/right cursor key handling !153 (Seth Falco)
+    * Improved toolbar using Adwaita library !151 (Felipe Kinoshita)
+    * Flatpak build improvements (Robert Roth)
+
+Overview of changes in gnome-calculator 45.alpha
+    * Updated translations
+    * Remember window size #328 !146 (Leonard K, Alice Mikhaylenko)
+    * Allow opening Main Menu by pressing F10 !142 !149 (Automeris naranja)
+    * Extend bit-shifting limit #306 !143 (J Sory)
+    * Added new energy units !143 (J Sory)
+    * Added TWD support via Bank of Canada rates #27 !148 (Mário Adriano)
+    * Added legal section for exchange rate source attribution (Robert Roth)
+    * Added United Nations Treasury exchange rate datasource (Robert Roth)
+    * Added Jamaican Dollar currency #291 (Robert Roth)
+    * Added Ukrainian hryvnia currency #278 (Robert Roth)
+    * Added Nigerian Naira currency #142 (Robert Roth)
+    * Changed symbolic icon to C on the clear button #336 (Robert Roth)
+    * Dropped VEF currency support #78 (Robert Roth)
+    * Use new vala-nightly SDK extension for flatpak (Robert Roth)
+
+Overview of changes in gnome-calculator 44.0
+    * Updated translations
+
+Overview of changes in gnome-calculator 44.rc
+    * Updated translations
+
+Overview of changes in gnome-calculator 44.beta
+    * Updated translations
+    * Improved factorization !141 (J. Sory)
+    * Number format selection documentation improvements #321 (Robert Roth)
+    * Made builtin function descriptions translatable #323 (Robert Roth)
+    * Fixed display showing 0 on startup #318 (Robert Roth)
+    * Improved button tooltips !132 (sunflowerskater)
+    * Added signed int support to programming mode !110 (Erik Wolf)
+    * i and e constants updated according to ISO 80000-2:2009 !137 (majjejjam)
+    * Help overlay updates !133 (Sabri Ünal)
+    * Added preferences shortcut !129 (Sabri Ünal)
+    * Destroy dialog after clicking cancel #310 (Jaycee Santos)
+
 Overview of changes in gnome-calculator 43.0.1
     * Fixed appdata versioning (Robert Roth)
 

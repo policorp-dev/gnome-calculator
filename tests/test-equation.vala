@@ -152,6 +152,12 @@ private void test_conversions ()
     test ("1 minute in seconds", "60", 0);
     test ("1s in ms", "1000", 0);
 
+    /* Energy */
+    test ("1000 Joule in kJ", "1", 0);
+    test ("1 MJ in Joule", "1000000", 0);
+    test ("3.6 MJ in kilowatthour", "1", 0);
+    test ("1 kWh in Megajoules", "3.6", 0);
+
     /* Temperature */
     //test ("100˚C in ˚F", "", 0);
     //test ("0 ˚C in ˚F", "32", 0);
@@ -691,6 +697,8 @@ private void test_bit_shift ()
     number_base = 10;
     test ("1«2", "4", 0);
     test ("1«2»1«2", "8", 0);
+    test ("1«35", "34359738368", 0);
+    test ("1«63", "9223372036854775808", 0);
     test ("32»3", "4", 0);
     test ("0x1 « 0x10", "65536", 0);
 }
@@ -778,6 +786,11 @@ private void test_precedence ()
     test ("100 + 20% * 100", "120", 0);
     test ("100 + 100 * 20%", "120", 0);
 
+    test ("(50+50)+10%", "110", 0);
+    test ("(50+50)-10%", "90", 0);
+    test ("(50+50)+10%=", "110", 0);
+    test ("(50+50)-10%=", "90", 0);
+    test ("x=110", "110", 0);
 }
 
 private void test_custom_functions ()
